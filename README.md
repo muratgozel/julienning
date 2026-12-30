@@ -5,7 +5,7 @@ Each shared account has a team-wide nickname: `julienning next` switches to
 the best free one, `julienning accounts` shows everyone's usage and who is on
 what, and the session picker carries a conversation from one account to
 another. Usage and "in use" claims go to a small Cloudflare Worker your team
-runs. macOS and Linux, zsh and bash; Claude Code must already be installed.
+runs.
 
 **Privacy.** julienning never reads, copies or sends Claude credentials; it
 switches accounts only through `CLAUDE_CONFIG_DIR`. Only accounts you share
@@ -16,26 +16,42 @@ lists stay on your machine. Details: [Policy note](docs/REFERENCE.md#policy-note
 
 ## Install
 
-Get the Worker URL and the team token from your team lead, then:
+On macOS or Linux (zsh or bash), with Claude Code already installed:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/muratgozel/julienning/main/scripts/install.sh | bash
-julienning setup
+curl -fsSL https://raw.githubusercontent.com/muratgozel/julienning/main/scripts/install.sh \
+  | bash
 ```
 
-If the installer says `~/.local/bin` is not on your PATH, run the line it
-prints. Setup asks for your dev name (what teammates see), the Worker URL and
-token, which Claude accounts on this machine to share and under which
-nickname, and, when tmux is installed, whether claude should run inside tmux.
-It adds a status line and hooks to each shared account's
-`settings.json` and one line to your shell rc file; open a new terminal
-afterwards. It is safe to re-run.
+Copy both lines: without `| bash`, curl only prints the script. If the
+installer says `~/.local/bin` is not on your PATH, run the line it prints and
+open a new terminal.
 
-For another account later, `julienning new-config` creates a config dir and
-starts claude in it so you can sign in; the account is shared when your first
-session starts (`--no-share` keeps it personal). On another machine,
-`julienning login <nickname>` signs a team account in there, in a new dir
-when none can take it.
+## Set up
+
+Get the Worker URL and the team token from your team lead (that's you? Start
+[here](#for-the-team-lead)), then pick what fits the machine:
+
+- **The machine you are on:** `julienning setup` asks for everything: your dev
+  name (what teammates see), the Worker URL and token, which Claude accounts
+  here to share and under which nickname, and whether to run claude in tmux.
+- **A server or VM you reach over ssh:** run
+  `julienning host add <name> [user@host]` on a machine that is already set
+  up. It installs julienning there and passes on your team settings, so skip
+  the installer and the token. See [Other machines](#other-machines).
+- **A script:**
+  `julienning setup --remote-url <url> --token <token> --share <email>`.
+
+Setup adds a status line and hooks to each shared account's `settings.json`
+and one line to your shell rc file, so open a new terminal afterwards. It is
+safe to re-run.
+
+To sign in to more accounts on a machine:
+
+```sh
+julienning new-config        # a new account; shared when its first session starts (--no-share: personal)
+julienning login <nickname>  # an account the team already shares, or one that got signed out
+```
 
 ## Daily use
 
@@ -48,7 +64,6 @@ claude-<nickname>            # claude on that account; the selection stays
 julienning use <email>       # a personal (not shared) account; the selection stays
 julienning pin <target>      # plain claude in this directory and below opens that account
 julienning sync              # the same Claude Code settings and CLAUDE.md on every shared account
-julienning login <nickname>  # sign that account in here (a new dir, or again after a sign-out)
 ```
 
 ```
@@ -59,17 +74,15 @@ $ julienning accounts
 3  gamma  claude5@example.com  100% → Fri 10:00  exhausted                 5m ago
 ```
 
-WEEK is the weekly limit's used % and reset time in your local zone. STATE
-ends in `, signed out here` when this machine lost an account's login
-(`julienning login <nickname>` signs it in again). `next` takes the
-best-ranked account logged in on this machine; `julienning configs` shows
-which dir here holds which account.
+WEEK is the weekly limit's used % and reset time in your local zone. `next`
+only picks accounts logged in on this machine; if STATE ends in
+`signed out here`, run `julienning login <nickname>`.
 
 In a terminal, `next` and `use` then list recent sessions of the current
 project from all your shared accounts (`--all` for every project). Picking one
-that lives under another account moves it into the account you switched to,
-after asking; project memory is merged, never overwritten. A session open in
-another terminal can't be picked.
+from another account moves it to the account you switched to, after asking;
+project memory is merged, never overwritten. A session open in another
+terminal can't be picked.
 
 ## How it stays current
 
@@ -80,22 +93,20 @@ another terminal can't be picked.
   release it when the last one closes.
 - julienning updates itself once a day; `julienning update` updates now, and
   `"auto_update": false` in `~/.julienning/config.json` turns it off.
-- The status line, hooks and background reports log to
-  `~/.julienning/errors.log` (never emails). See
-  [Troubleshooting](docs/REFERENCE.md#troubleshooting).
 
 ## Other machines
 
-A machine you reach over ssh can run julienning against the same team:
+Add a machine once with `julienning host add` (it needs key-based ssh), then
+use it from here:
 
 ```sh
-julienning host add box          # install and set up julienning on box
+julienning host add box          # box: a name from ~/.ssh/config, or add user@host after it
 julienning use --host box        # pick a session and run claude on box, in this terminal
 julienning transfer --to box     # move a conversation into box's checkout of this repo and resume it
 ```
 
-Most commands take `--host NAME`. See
-[Other machines](docs/REFERENCE.md#other-machines).
+Most commands take `--host <name>`. See
+[the reference](docs/REFERENCE.md#other-machines).
 
 ## Undo
 
@@ -106,7 +117,7 @@ Most commands take `--host NAME`. See
   session into `~/.claude`, where plain `claude` finds them. `--purge` also
   removes julienning itself.
 
-None of these unshares an account for the team.
+None of these unshares an account for the team; `julienning unshare` does.
 
 ## For the team lead
 
@@ -121,12 +132,15 @@ None of these unshares an account for the team.
    julienning unshare <nickname>                  # remove it for everyone, with its usage and claims
    ```
 
-After rotating the token, everyone runs `julienning setup --token <new token>`.
+After you rotate the token, everyone re-runs `julienning setup`, which asks for
+the new one.
 
 ## More
 
-- [docs/REFERENCE.md](docs/REFERENCE.md): every command, flag and output, what
-  setup changes, and troubleshooting.
+- [docs/REFERENCE.md](docs/REFERENCE.md): every command, flag and output, and
+  what setup changes.
+- [Troubleshooting](docs/REFERENCE.md#troubleshooting): start with
+  `~/.julienning/errors.log`.
 - [docs/SPEC.md](docs/SPEC.md): the design and the CLI–Worker contract.
 - Development: `make build`, `make test`, `make e2e`; see
   [Development](docs/REFERENCE.md#development).
